@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 from src.commands.get_maps import get_maps
 from src.commands.create_qm_roles import create_qm_roles as create_qm_roles_impl
 from src.commands.candle import candle as candle_impl
+from src.commands.daily_top import daily_top as daily_top_impl
 from src.bot.slash_context import SlashContext
 from src.util.logger import MyLogger
 
@@ -111,7 +112,7 @@ class CommandManager:
                 cnc_api_client=self.state.cnc_api_client
             )
 
-        @self.bot.tree.command(name="candle", description="Display player's daily win/loss candle chart")
+        @self.bot.tree.command(name="candle", description="Display player's win/loss candle chart (last 24h, 48h or month)")
         @app_commands.describe(
             ladder="Which ladder to check",
             player="Player name to lookup"
@@ -123,11 +124,27 @@ class CommandManager:
             player: str
         ) -> None:
             """Slash command version of !candle with ladder dropdown first"""
+            await interaction.response.defer()
             ctx = SlashContext(interaction)
             await candle_impl(
                 ctx=ctx,
                 bot=self.bot,
                 player=player,
+                ladder=ladder,
+                ladders=self.state.ladders,
+                cnc_api_client=self.state.cnc_api_client
+            )
+
+        @self.bot.tree.command(name="today", description="Show the top point gainers and losers on a ladder (last 24h / 48h)")
+        @app_commands.describe(ladder="Which ladder to check")
+        @app_commands.autocomplete(ladder=self._ladder_autocomplete)
+        async def today_slash(interaction: Interaction, ladder: str) -> None:
+            """Ladder-wide daily top 5 gainers/losers"""
+            await interaction.response.defer()
+            ctx = SlashContext(interaction)
+            await daily_top_impl(
+                ctx=ctx,
+                bot=self.bot,
                 ladder=ladder,
                 ladders=self.state.ladders,
                 cnc_api_client=self.state.cnc_api_client

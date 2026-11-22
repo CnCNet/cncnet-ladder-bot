@@ -49,8 +49,14 @@ class CnCNetApiSvc:
         url = f"{self.host}/api/v1/qm/ladder/{ladder}/{hours}/recentlyWashedGames"
         return self.get_json(url)
 
-    def fetch_player_daily_stats(self, ladder, player):
-        url = f"{self.host}/api/v1/ladder/{ladder}/player/{player}/today"
+    def fetch_player_daily_stats(self, ladder, player, hours=24):
+        """Player's wins/losses/points over the last `hours` (1-48, clamped to the current month)."""
+        url = f"{self.host}/api/v1/ladder/{ladder}/player/{player}/today?hours={hours}"
+        return self.get_json(url)
+
+    def fetch_ladder_daily_top(self, ladder, hours=24):
+        """Top 5 net point gainers/losers over the last `hours` (1-48, clamped to the current month)."""
+        url = f"{self.host}/api/v1/ladder/{ladder}/today?hours={hours}"
         return self.get_json(url)
 
     def fetch_player_monthly_stats(self, ladder, player):

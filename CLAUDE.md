@@ -79,7 +79,7 @@ The bot uses a **component-based architecture** where the main `CnCNetBot` class
 - Base URL: `https://ladder.cncnet.org`
 - 20-second timeout on all requests
 - Returns `Exception` objects on failure (not raised) - check with `is_error(result)`
-- Methods: `fetch_stats()`, `active_matches()`, `fetch_rankings()`, `fetch_maps()`, `fetch_player_daily_stats()`, `fetch_player_monthly_stats()`
+- Methods: `fetch_stats()`, `active_matches()`, `fetch_rankings()`, `fetch_maps()`, `fetch_player_daily_stats()`, `fetch_player_monthly_stats()`, `fetch_ladder_daily_top()`
 
 **src/constants/constants.py**:
 - `DISCORDS` dict maps server IDs to configurations (`qm_bot_channel_id`, `ladders` list)
@@ -124,15 +124,23 @@ The bot uses a **component-based architecture** where the main `CnCNetBot` class
 
 **src/commands/get_maps.py** - Display current QM map pool for a ladder
 
-**src/commands/candle.py** - Interactive player statistics with Daily/Monthly toggle:
+**src/commands/candle.py** - Interactive player statistics with Last 24h / Last 48h / Monthly toggle:
 - Shows win/loss candle chart with visual blocks (red for losses, green for wins)
-- Discord UI View with two interactive buttons: "Daily" and "Monthly"
-- Daily view: current UTC day stats with "Day started X hours ago"
+- Discord UI View (`CandleView`, extends `CooldownView`) with three buttons: "Last 24h" (default), "Last 48h", "Monthly"
+- 24h/48h use the rolling `?hours=N` window of `/player/{player}/today`; header shows the window start from the API's `from` field
 - Monthly view: current calendar month stats with month name
+- Falls back to the legacy "Today's Candle (UTC day)" header if the API response has no window info; 48h is refused in that case
 - 5-minute button timeout, buttons fetch fresh data on click
 - 10-second per-button, per-user cooldown to prevent API spam (each button has independent cooldown)
 - Displays wins, losses, win rate, and points gained/lost
 - Auto-scales candle height for high game counts (max 15 blocks)
+
+**src/commands/daily_top.py** - `/today <ladder>`: ladder-wide top 5 net point gainers/losers over a rolling window:
+- Uses `GET /api/v1/ladder/{ladder}/today?hours=N` (default 24, max 48, clamped to the current month; server-side cached 5 min)
+- Embed with two inline fields (Top Gainers / Top Losers) plus `DailyTopView` buttons "Last 24h" (default) / "Last 48h"
+- `build_daily_top_content()` is a pure formatter used by the demo
+- 404 (clan ladder / no active season / endpoint not deployed) gets a friendly message; other errors go to the log channel
+- Player names are markdown-escaped; API calls run via `asyncio.to_thread` after `interaction.response.defer()`
 
 **src/commands/create_qm_roles.py** - Create Discord roles for ladder rankings (admin only)
 
@@ -160,7 +168,7 @@ The bot uses a **component-based architecture** where the main `CnCNetBot` class
 - Button styles: `discord.ButtonStyle.primary` (blue/active), `discord.ButtonStyle.secondary` (gray/inactive)
 - Update buttons with `interaction.edit_original_response(content=..., view=...)`
 - Implement per-button, per-user cooldowns to prevent spam (use `BUTTON_COOLDOWN_SECONDS` from constants)
-- Track cooldowns using `(user_id, button_id)` tuple keys for independent button cooldowns
+- Extend `CooldownView` (`src/util/cooldown_view.py`) rather than reimplementing cooldowns; it tracks `(user_id, button_id)` keys for independent button cooldowns
 - Cooldown messages sent as ephemeral (only visible to clicking user)
 
 **Task Interval Adjustment**:
@@ -193,6 +201,7 @@ d2k, ra, ra-2v2, ra2, ra2-2v2, yr, blitz, blitz-2v2
 - `src/adhoc/demo_candle_output.py` - Shows candle command output with various scenarios (legacy version)
 - `src/adhoc/demo_candle_with_buttons.py` - Demonstrates new interactive candle with Daily/Monthly buttons
 - `src/adhoc/demo_fetch_active_qms_output.py` - Demonstrates active match display format
+- `src/adhoc/demo_daily_top_output.py` - Demonstrates `/today` output (imports the real formatter)
 
 ## Development Environment Notes
 
@@ -231,6 +240,7 @@ This project is typically developed on **Windows using bash/Git Bash**:
 **Commands:**
 - `src/commands/get_maps.py` - Map pool display
 - `src/commands/candle.py` - Player statistics
+- `src/commands/daily_top.py` - Ladder daily top gainers/losers (`/today`)
 - `src/commands/create_qm_roles.py` - Role creation
 - `src/commands/get_active_matches.py` - Live match tracking
 
@@ -240,6 +250,8 @@ This project is typically developed on **Windows using bash/Git Bash**:
 **Utilities:**
 - `src/util/utils.py` - Helper functions
 - `src/util/logger.py` - Logging system
+- `src/util/cooldown_view.py` - `CooldownView` base: per-user/per-button cooldowns + active button highlighting
+- `src/util/time_window.py` - Parse/describe the `hours`/`from`/`to` window from the `/today` endpoints
 - `src/util/embed.py` - Discord embed builders for match displays
   - Always shows full Twitch profile names for streaming players (no obfuscation)
   - Supports both 1v1 and 2v2 match embeds with player colors, factions, and live stream links
