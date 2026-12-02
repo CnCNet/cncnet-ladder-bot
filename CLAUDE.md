@@ -254,4 +254,5 @@ This project is typically developed on **Windows using bash/Git Bash**:
 - `src/util/time_window.py` - Parse/describe the `hours`/`from`/`to` window from the `/today` endpoints
 - `src/util/embed.py` - Discord embed builders for match displays
   - Always shows full Twitch profile names for streaming players (no obfuscation)
+  - Stream link: Twitch (`twitchProfile` + `twitchLiveAtStart`) first, falling back to YouTube (`youtubeProfile` + `liveAtStart`)
   - Supports both 1v1 and 2v2 match embeds with player colors, factions, and live stream links

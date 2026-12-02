@@ -41,36 +41,49 @@ def _create_base_embed(ladder_abbrev: str, match_data: dict) -> discord.Embed:
     return embed
 
 
-def _format_player_string(player: dict, is_observer: bool) -> str:
-    """Format a player's display string with color emoji, faction, and Twitch link."""
-    player_name = player['playerName']
+def _youtube_url(youtube_profile: str) -> str:
+    """Build a YouTube URL from a profile value (handle, @handle, channel ID, or full URL)."""
+    profile = youtube_profile.strip()
+    if profile.startswith(("http://", "https://")):
+        return profile
+    if profile.startswith("UC") and len(profile) == 24:
+        return f"https://www.youtube.com/channel/{profile}"
+    return f"https://www.youtube.com/@{profile.lstrip('@')}"
+
+
+def _get_stream_link(player: dict, is_observer: bool) -> str | None:
+    """
+    Return a markdown stream link for the player, or None.
+
+    Twitch takes priority; YouTube is used as a fallback when the player isn't on Twitch.
+    Observers show their link whenever a profile exists (no live check).
+    """
     twitch_profile = player.get('twitchProfile')
-    twitch_live_at_start = player.get('twitchLiveAtStart', False)
+    twitch_live = player.get('twitchLiveAtStart', False)
+    youtube_profile = player.get('youtubeProfile')
+    youtube_live = player.get('liveAtStart', False)
+
+    if twitch_profile and (is_observer or twitch_live):
+        return f"[{twitch_profile}](https://www.twitch.tv/{twitch_profile})"
+    if youtube_profile and (is_observer or youtube_live):
+        return f"[{youtube_profile}]({_youtube_url(youtube_profile)})"
+    return None
+
+
+def _format_player_string(player: dict, is_observer: bool) -> str:
+    """Format a player's display string with color emoji, faction, and Twitch/YouTube link."""
+    player_name = player['playerName']
+    stream_link = _get_stream_link(player, is_observer)
+    watch_suffix = f" - Watch at: {stream_link}" if stream_link else ""
 
     # Observers don't show color emoji or faction
     if is_observer:
-        color_emoji = ""
-        faction = None
-        show_twitch = bool(twitch_profile)  # Show Twitch if profile exists (no live check)
-    else:
-        player_color = get_player_color_from_index(player['playerColor']).lower()
-        color_emoji = player_color_to_emoji.get(player_color, "")
-        faction = player['playerFaction']
-        show_twitch = bool(twitch_profile and twitch_live_at_start)  # Show Twitch only if live
+        return f"{player_name}{watch_suffix}"
 
-    # Build the player string
-    if show_twitch:
-        twitch_url = f"https://www.twitch.tv/{twitch_profile}"
-        twitch_link_text = twitch_profile
-        if is_observer:
-            return f"{player_name} - Watch at: [{twitch_link_text}]({twitch_url})"
-        else:
-            return f"{color_emoji} {player_name} ({faction}) - Watch at: [{twitch_link_text}]({twitch_url})"
-    else:
-        if is_observer:
-            return player_name
-        else:
-            return f"{color_emoji} {player_name} ({faction})"
+    player_color = get_player_color_from_index(player['playerColor']).lower()
+    color_emoji = player_color_to_emoji.get(player_color, "")
+    faction = player['playerFaction']
+    return f"{color_emoji} {player_name} ({faction}){watch_suffix}"
 
 
 def create_embeds(ladder_abbrev: str, match_data: list) -> list:
