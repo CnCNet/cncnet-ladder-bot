@@ -1,3 +1,5 @@
+from typing import Optional
+
 import discord
 
 player_color_to_emoji = {
@@ -66,7 +68,7 @@ def _youtube_display_name(youtube_profile: str) -> str:
     return profile.lstrip('@')
 
 
-def _get_stream_link(player: dict, is_observer: bool) -> str | None:
+def _get_stream_link(player: dict, is_observer: bool) -> Optional[str]:
     """
     Return a markdown stream link for the player, or None.
 
