@@ -51,6 +51,21 @@ def _youtube_url(youtube_profile: str) -> str:
     return f"https://www.youtube.com/@{profile.lstrip('@')}"
 
 
+def _youtube_display_name(youtube_profile: str) -> str:
+    """
+    Short link text for a YouTube profile. Discord won't render a masked link whose
+    text is itself a URL, so strip a full URL down to its handle (e.g. "KirovReporting").
+    """
+    profile = youtube_profile.strip().rstrip('/')
+    if profile.startswith(("http://", "https://")):
+        segments = [s for s in profile.split('?')[0].split('/') if s]
+        handle = next((s for s in segments if s.startswith('@')), None)
+        if handle:
+            return handle.lstrip('@')
+        return "YouTube"
+    return profile.lstrip('@')
+
+
 def _get_stream_link(player: dict, is_observer: bool) -> str | None:
     """
     Return a markdown stream link for the player, or None.
@@ -66,7 +81,7 @@ def _get_stream_link(player: dict, is_observer: bool) -> str | None:
     if twitch_profile and (is_observer or twitch_live):
         return f"[{twitch_profile}](https://www.twitch.tv/{twitch_profile})"
     if youtube_profile and (is_observer or youtube_live):
-        return f"[{youtube_profile}]({_youtube_url(youtube_profile)})"
+        return f"[{_youtube_display_name(youtube_profile)}]({_youtube_url(youtube_profile)})"
     return None
 
 
