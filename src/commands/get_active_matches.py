@@ -2,12 +2,13 @@
 
 import json
 import time
+from datetime import datetime, timezone
 from http.client import HTTPException
 from typing import Dict, Any, List, Optional
 
 from discord import Forbidden, DiscordServerError, Message
 from discord.ext.commands import Bot
-from src.constants.constants import DEV_DISCORD_ID, DISCORDS
+from src.constants.constants import DEV_DISCORD_ID, DISCORDS, LADDER_EVENT_LINKS
 from src.util.embed import create_embeds
 from src.util.logger import MyLogger
 from src.util.utils import send_message_to_log_channel, get_channel_msgs, is_error, get_exception_msg
@@ -27,8 +28,16 @@ def players_in_queue(ladder_abbrev: str, stats_json: dict, num_active_matches: i
     total_in_qm = in_queue + (num_active_matches * (4 if '2v2' in ladder_abbrev else 2))
 
     if total_in_qm == 0:
-        return f"- **0** in **{title}** Ladder"
-    return f"- **{total_in_qm}** in **{title}** Ladder, **{in_queue}** waiting in queue"
+        line = f"- **0** in **{title}** Ladder"
+    else:
+        line = f"- **{total_in_qm}** in **{title}** Ladder, **{in_queue}** waiting in queue"
+
+    event_link = LADDER_EVENT_LINKS.get(ladder_abbrev)
+    if event_link and datetime.now(timezone.utc) < event_link[2]:
+        label, url, _ = event_link
+        # <url> suppresses Discord's auto link preview embed
+        line += f" | [{label}](<{url}>)"
+    return line
 
 
 last_summary_message_ids: Dict[int, int] = {}  # channel_id -> message_id

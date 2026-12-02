@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 BURG_ID = 123726717067067393  # Burg discord profile ID
 
 # Discord server IDs
@@ -29,5 +31,15 @@ QM_BOT_CHANNEL_NAME = "ladder-bot"
 
 # UI interaction settings
 BUTTON_COOLDOWN_SECONDS = 10  # Per-button, per-user cooldown for interactive commands
+
+# Optional event links appended to a ladder's line in the active matches bot message.
+# ladder -> (label, url, expires_utc); the link is hidden once expires_utc is reached.
+LADDER_EVENT_LINKS = {
+    "ra2-2v2": (
+        "🎄❄️ Holiday Event Leaderboard ☃️🎅",  # tree, snowflake / snowman, santa
+        "https://ladder.cncnet.org/events/ra2-2v2-holiday-2026",
+        datetime(2027, 2, 1, tzinfo=timezone.utc),
+    ),
+}
 
 CNCNET_LADDER_DEV_DISCORD_BOT_LOGS_ID = 1240364999931854999  # cncnet ladder development discord, #bot-logs channel ID
