@@ -32,11 +32,10 @@ def players_in_queue(ladder_abbrev: str, stats_json: dict, num_active_matches: i
     else:
         line = f"- **{total_in_qm}** in **{title}** Ladder, **{in_queue}** waiting in queue"
 
-    event_link = LADDER_EVENT_LINKS.get(ladder_abbrev)
-    if event_link and datetime.now(timezone.utc) < event_link[2]:
-        label, url, _ = event_link
-        # <url> suppresses Discord's auto link preview embed
-        line += f" | [{label}](<{url}>)"
+    now = datetime.now(timezone.utc)
+    for text, expires_utc in LADDER_EVENT_LINKS.get(ladder_abbrev, []):
+        if now < expires_utc:
+            line += f"\n  - {text}"
     return line
 
 
